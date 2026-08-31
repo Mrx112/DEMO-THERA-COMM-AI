@@ -137,6 +137,25 @@
   }
   .case-card b { color: rgb(var(--text)); }
 
+  .phase-badge {
+    font-size: 0.68rem; font-weight: 700; color: rgb(var(--accent));
+    background: rgb(var(--accent-soft)); border: 1px solid rgb(var(--border));
+    padding: 0.2rem 0.55rem; border-radius: 999px; margin-top: 0.3rem;
+  }
+
+  .ai-mode-card {
+    width: 100%; border: 1px solid rgb(var(--border)); background: rgb(var(--bg));
+    border-radius: 0.5rem; padding: 0.65rem 0.75rem; font-size: 0.76rem;
+  }
+  .ai-mode-title { font-weight: 700; color: rgb(var(--muted)); font-size: 0.68rem; text-transform: uppercase; letter-spacing: 0.04em; margin-bottom: 0.4rem; }
+  .ai-mode-row { display: flex; align-items: center; gap: 0.4rem; margin-bottom: 0.3rem; cursor: pointer; }
+  .ai-mode-inputrow { display: flex; gap: 0.4rem; margin-top: 0.4rem; }
+  .ai-mode-inputrow input {
+    flex: 1; min-width: 0; background: rgb(var(--surface)); border: 1px solid rgb(var(--border-strong));
+    color: rgb(var(--text)); padding: 0.35rem 0.5rem; border-radius: 0.35rem; font-size: 0.76rem;
+  }
+  .ai-mode-hint { font-size: 0.66rem; color: rgb(var(--faint)); line-height: 1.3rem; margin: 0.4rem 0 0; }
+
   /* -- chat column -- */
   #chatCol { min-height: 0; }
   #thread { flex: 1; min-height: 0; overflow-y: auto; padding: 1rem 1.1rem; display: flex; flex-direction: column; gap: 0.6rem; }
@@ -310,9 +329,41 @@
         <div class="avatar-name">Bapak Wahyu Santoso</div>
         <div class="avatar-role">Pasien lansia, 68 tahun · Sesak napas</div>
         <div class="status-pill" id="statusPill"><span class="dot"></span><span id="statusText">Menunggu</span></div>
+        <div class="phase-badge" id="phaseBadge" title="Tahap komunikasi terapeutik saat ini, sama seperti sessions.current_phase di aplikasi utama">Fase: Pra-interaksi</div>
         <div class="case-card">
           <b>Kasus:</b> Sesak napas yang memberat 2–3 hari terakhir. Anda berperan sebagai mahasiswa
           keperawatan melakukan anamnesis awal.
+        </div>
+
+        <div class="ai-mode-card">
+          <div class="ai-mode-title">Mesin balasan pasien</div>
+          <label class="ai-mode-row">
+            <input type="radio" name="aiMode" value="gemini-proxy" id="modeGeminiProxy" checked />
+            Gemini (bawaan proyek) — otomatis, tanpa key
+          </label>
+          <label class="ai-mode-row">
+            <input type="radio" name="aiMode" value="gemini-own" id="modeGeminiOwn" />
+            Gemini — API key saya sendiri
+          </label>
+          <label class="ai-mode-row">
+            <input type="radio" name="aiMode" value="script" id="modeScript" />
+            Skrip aturan (tanpa AI, tanpa koneksi)
+          </label>
+          <div id="geminiKeyRow" style="display:none">
+            <div class="ai-mode-inputrow">
+              <input type="password" id="geminiKeyInput" placeholder="Tempel API key Gemini…" />
+              <button class="small" id="geminiKeySave">Simpan</button>
+            </div>
+            <p class="ai-mode-hint">
+              Key hanya tersimpan di browser Anda sendiri (localStorage) dan dikirim langsung ke
+              Google — tidak pernah melewati server manapun. Dapatkan key gratis di Google AI Studio.
+            </p>
+          </div>
+          <p class="ai-mode-hint" id="proxyHint">
+            Default: memanggil key Gemini milik proyek ini lewat fungsi server (<code>/api/chat</code>)
+            — key-nya tidak pernah dikirim ke browser. Kalau demo ini belum di-deploy dengan
+            <code>GEMINI_API_KEY</code> terpasang di Vercel, mode ini otomatis jatuh ke skrip aturan.
+          </p>
         </div>
       </div>
 
@@ -397,10 +448,22 @@
         <span class="tag">Ditiru di demo ini</span>
       </div>
       <div class="feature">
+        <div class="icon">🪞</div>
+        <h3>Avatar mencerminkan ekspresi Anda</h3>
+        <p>Terpisah dari balasan percakapan: begitu ekspresi Anda terbaca stabil (2+ bacaan berturut-turut), avatar langsung bereaksi — mis. Anda terlihat marah → pasien terlihat tegang/menghindar, bukan ikut marah.</p>
+        <span class="tag">Nyata di demo ini</span>
+      </div>
+      <div class="feature">
         <div class="icon">🔁</div>
         <h3>Pola berulang → ditanya</h3>
         <p>Bacaan sesaat cuma mewarnai nada balasan. Kalau sinyal negatif yang sama berulang 2+ giliran, pasien wajib menyinggungnya.</p>
         <span class="tag">Ditiru di demo ini</span>
+      </div>
+      <div class="feature">
+        <div class="icon">🧭</div>
+        <h3>Fase komunikasi terapeutik</h3>
+        <p>Pra-interaksi → orientasi → kerja → terminasi, dilacak dari tag <code>[FASE:x]</code> di balasan. Melompat tahapan (langsung menggali keluhan tanpa menyapa) direspons dengan bingung, bukan dijawab seolah akrab.</p>
+        <span class="tag">Nyata di demo ini</span>
       </div>
       <div class="feature">
         <div class="icon">🎭</div>
@@ -431,9 +494,14 @@
         <tr><td>Ekspresi wajah &amp; kontak mata</td><td><span class="real">Nyata</span> — face-api.js, model &amp; heuristik yang sama dengan aplikasi lengkap</td></tr>
         <tr><td>Postur &amp; gestur tubuh</td><td><span class="real">Nyata</span> — MoveNet (TensorFlow.js), heuristik yang sama dengan aplikasi lengkap</td></tr>
         <tr><td>Pola non-verbal berulang → pasien bertanya</td><td><span class="real">Nyata</span> — logika escalation yang sama dengan <code>backend/app/api/v1/ws_stream.py</code></td></tr>
-        <tr><td>Ucapan → teks &amp; teks → ucapan</td><td><span class="approx">Disederhanakan</span> — Web Speech API bawaan browser, bukan Whisper + Piper self-hosted</td></tr>
+        <tr><td>Fase percakapan (pra_interaksi→orientasi→kerja→terminasi) &amp; reaksi saat dilompati</td><td><span class="real">Nyata</span> — parser <code>[FASE:x]</code> &amp; aturan satu-arahnya di-porting dari <code>phase.py</code>/<code>prompt_builder.py</code></td></tr>
+        <tr><td>Isyarat tubuh dalam kurung → gestur avatar</td><td><span class="real">Nyata</span> — lexicon &amp; extractor teks yang SAMA PERSIS dengan <code>backend/app/services/avatar/gesture.py</code> (bukan tiruan)</td></tr>
+        <tr><td>Avatar mencerminkan ekspresi wajah Anda secara langsung</td><td><span class="real">Nyata</span> — lapisan reaktif TERPISAH dari balasan percakapan, di-porting dari <code>lib/facialExpression.ts</code>'s <code>EXPRESSION_REACTIONS</code>/<code>nextExpressionReaction</code> (juga baru ditambahkan ke aplikasi utama)</td></tr>
+        <tr><td>Ekspresi "senyum" mengubah bentuk mulut avatar (bukan cuma tulang)</td><td><span class="real">Nyata</span> — blendshape <code>mouth_Smile</code> pada GLB yang sama, dengan skala &amp; logika yang sama dengan <code>Avatar3DScene.tsx</code></td></tr>
+        <tr><td>Balasan pasien</td><td><span class="real">Nyata</span> (default) — Gemini sungguhan lewat fungsi server <code>api/chat.js</code> memakai key milik proyek ini (env var Vercel, tidak pernah dikirim ke browser), system prompt di-porting dari <code>prompt_builder.py</code>. Bisa dialihkan ke API key Anda sendiri, atau ke skrip aturan (<span class="approx">Disederhanakan</span>, tanpa AI) lewat panel kiri</td></tr>
+        <tr><td>Ucapan → teks &amp; teks → ucapan</td><td><span class="approx">Disederhanakan</span> — Web Speech API bawaan browser, bukan Whisper + Piper self-hosted. Gender suara dicocokkan ke karakter (pria) lewat nama voice/penurunan pitch — Web Speech API tidak punya properti gender, jadi ini pendekatan terbaik yang tersedia, bukan jaminan</td></tr>
         <tr><td>Nada suara (emosi vokal)</td><td><span class="approx">Disederhanakan</span> — didekati dari volume mikrofon, bukan model speech-emotion self-hosted</td></tr>
-        <tr><td>Balasan pasien</td><td><span class="approx">Disederhanakan</span> — skrip aturan kata kunci di browser, bukan Gemini + guardrail + prompt builder</td></tr>
+        <tr><td>Guardrail etik &amp; audit semantik</td><td><span class="approx">Tidak ada</span> — server-side only di aplikasi asli, tidak relevan tanpa backend</td></tr>
         <tr><td>Skoring 8 dimensi &amp; validasi Edukator</td><td><span class="approx">Tidak ada</span> — butuh backend + database, di luar cakupan demo statis</td></tr>
       </tbody>
     </table>
@@ -641,7 +709,14 @@ controls.maxDistance = 5;
 const bones = {};
 const rest = {}; // quaternions, keyed by bone name
 const restPos = {}; // positions, keyed by bone name (only Hips needs this)
+// The GLB carries 12 baked morph targets per mesh (mouth_A..mouth_Smile,
+// expr_eyes_closed) — same rig Avatar3DScene.tsx reads. Only mouth_Smile is
+// used here: that's the one piece of "expression" the bone-only port below
+// was missing (a smile gesture only tilted the head; it never touched the
+// mouth's actual shape).
+let morphMeshes = [];
 let jawOpen = 0;
+let smileNow = 0;
 let speaking = false;
 
 // A head does not move alone — same reasoning and same shares as
@@ -683,6 +758,9 @@ new GLTFLoader().load(
         bones[node.name] = node;
         rest[node.name] = node.quaternion.clone();
         restPos[node.name] = node.position.clone();
+      }
+      if (node.isMesh && node.morphTargetDictionary && node.morphTargetInfluences) {
+        morphMeshes.push(node);
       }
     });
     scene.add(root);
@@ -756,6 +834,20 @@ const clock = new THREE.Clock();
     jaw.quaternion.copy(rest.Jaw).multiply(_quat.setFromEuler(_euler));
   }
 
+  // Expression: the smile gesture's mouthWide offset drives the actual
+  // mouth_Smile blendshape, same scale factor (2.4) and same "can happen
+  // mid-listen, not gated behind speaking" reasoning as Avatar3DScene.tsx —
+  // without this, "smile" only ever tilted the head and never touched the
+  // mouth's shape at all.
+  const smileTarget = clamp01(pose.mouthWide * 2.4);
+  smileNow = damp(smileNow, smileTarget, 0.18);
+  for (const mesh of morphMeshes) {
+    const idx = mesh.morphTargetDictionary.mouth_Smile;
+    if (idx !== undefined) {
+      mesh.morphTargetInfluences[idx] = Math.max(mesh.morphTargetInfluences[idx] ?? 0, smileNow);
+    }
+  }
+
   renderer.render(scene, camera);
 })();
 
@@ -773,6 +865,44 @@ const CONCERNING = {
   posture: new Set(["tangan_menyilang", "bahu_menegang", "condong_belakang"]),
 };
 const EXPR_LABELS = { neutral: "netral", happy: "senang", sad: "sedih", angry: "marah", fearful: "takut", disgusted: "jijik", surprised: "terkejut" };
+
+// DIRECT reactive layer, ported from lib/facialExpression.ts's
+// EXPRESSION_REACTIONS/nextExpressionReaction: the avatar mirrors the
+// student's OWN detected expression the moment it settles, independent of
+// (and additive to) whatever the reply engine's own gesture cues do. A
+// student who looks angry makes the elderly patient anxious/tense/withdrawn
+// (tremble + look away) — a mirror reaction, not an imitation. "netral" has
+// no entry on purpose: it's the most common reading, and reacting to it
+// would mean near-constant twitching.
+const EXPRESSION_REACTIONS = {
+  senang: [["smile", 0.6], ["nod", 0.4]],
+  sedih: [["look_down", 0.5]],
+  marah: [["tremble", 0.6], ["look_away", 0.5]],
+  takut: [["lean_forward", 0.4], ["tilt_head", 0.5]],
+  jijik: [["tilt_head", 0.4]],
+  terkejut: [["tilt_head", 0.6]],
+};
+// Same streak/cooldown reasoning as the ported version: a single noisy
+// frame must not trigger a reaction, and a held expression must not make
+// the avatar twitch on every 350ms detection tick.
+const REACTION_MIN_STREAK = 2;
+const REACTION_COOLDOWN_MS = 3000;
+const expressionReaction = { label: null, streak: 0, lastFiredAt: 0 };
+
+function maybeReactToExpression(label) {
+  if (label === expressionReaction.label) expressionReaction.streak += 1;
+  else {
+    expressionReaction.label = label;
+    expressionReaction.streak = 1;
+  }
+  const reactions = EXPRESSION_REACTIONS[label];
+  const now = performance.now();
+  if (!reactions || expressionReaction.streak < REACTION_MIN_STREAK || now - expressionReaction.lastFiredAt < REACTION_COOLDOWN_MS) {
+    return;
+  }
+  expressionReaction.lastFiredAt = now;
+  for (const [name, intensity] of reactions) fireGesture(name, intensity);
+}
 
 const buffers = { expression: [], eyeContact: [], posture: [], voice: [] };
 const BUFFER_MAX = 8;
@@ -877,6 +1007,7 @@ async function runFaceLoop() {
         const expr = EXPR_LABELS[bestLabel] ?? bestLabel;
         pushSample("expression", expr);
         setBarLabel("expression", expr, bestScore);
+        maybeReactToExpression(expr);
 
         const pts = result.landmarks?.positions;
         if (pts && pts.length >= 68) {
@@ -977,11 +1108,104 @@ function resolveVoiceLabel() {
 }
 
 /* =========================================================================
- * 3) PERSISTENCE ESCALATION — same algorithm as
- *    backend/app/api/v1/ws_stream.py's _update_nonverbal_streaks: a single
- *    concerning reading is noise, the SAME reading 2+ turns running is a
- *    pattern the patient is told to actually ask about.
+ * 3) PATIENT ENGINE — persona, phase state machine, and body-language
+ *    extraction PORTED DIRECTLY from the real backend, plus an optional
+ *    real Gemini call using the visitor's own API key. Both the scripted
+ *    fallback and real-Gemini paths write the exact same convention the
+ *    production LLM does — "[FASE:x] (cue) spoken text." — and are run
+ *    through the SAME two parsers below, so "which engine produced this"
+ *    is invisible to everything downstream (gestures, phase tracking,
+ *    transcript). That is the actual mechanism this demo is showing off,
+ *    not just its output.
  * ========================================================================= */
+
+// ---- ported from backend/app/services/llm/phase.py ----
+const PHASE_ORDER = ["pra_interaksi", "orientasi", "kerja", "terminasi"];
+const PHASE_LABEL = { pra_interaksi: "Pra-interaksi", orientasi: "Orientasi", kerja: "Kerja", terminasi: "Terminasi" };
+const PHASE_TAG_RE = /^\s*\[\s*FASE\s*:\s*([a-z_]+)\s*\]\s*/i;
+let currentPhase = "pra_interaksi";
+
+function splitPhaseTag(reply) {
+  const m = reply.match(PHASE_TAG_RE);
+  if (!m) return { phase: null, rest: reply };
+  const raw = m[1].toLowerCase();
+  return { phase: PHASE_ORDER.includes(raw) ? raw : null, rest: reply.slice(m[0].length) };
+}
+function advancePhase(current, observed) {
+  if (!observed) return current;
+  return PHASE_ORDER.indexOf(observed) > PHASE_ORDER.indexOf(current) ? observed : current;
+}
+function updatePhaseBadge() {
+  document.getElementById("phaseBadge").textContent = `Fase: ${PHASE_LABEL[currentPhase]}`;
+}
+
+// ---- ported from backend/app/services/avatar/gesture.py's _LEXICON ----
+// Same order-sensitive matching (specific readings before generic ones —
+// see that file's comment on "menoleh kepala" vs bare "menoleh"), same
+// gesture vocabulary the prompt below tells the model/script to write in.
+const GESTURE_LEXICON = [
+  [/batuk|terbatuk|uhuk|berdehem|dehem|tersedak/i, "cough"],
+  [/(tarik|menarik|menghela|hela|hembus|mengembus|membuang)\s+(napas|nafas)|(napas|nafas)\s*(nya)?\s*(panjang|dalam|berat)|mendesah|mengeluh\s+pelan/i, "sigh"],
+  [/(napas|nafas)\w*\s*(yang\s*)?(pendek|tersengal|terengah|memburu|cepat|putus)|ngos-?ngosan|sesak|terengah|megap/i, "labored_breath"],
+  [/angguk/i, "nod"],
+  [/geleng/i, "shake_head"],
+  [/senyum|tersenyum|sunggingkan/i, "smile"],
+  [/menangis|terisak|isak|air\s*mata|berkaca|berlinang|menahan\s+tangis|suara\w*\s*(yang\s*)?(mulai\s*)?bergetar|mengusap\s+(mata|pipi)|menyeka/i, "tear_up"],
+  [/meringis|menahan\s+(sakit|nyeri|perih)|memejamkan\s+mata|wajah\w*\s*mengeras|kesakitan/i, "wince"],
+  [/(memegang|menekan|mengusap|meraba|memijat)\s+(dada|perut|pinggang|punggung|lutut|kepala)/i, "clutch_chest"],
+  [/gemetar|bergetar|menggigil|gemetaran/i, "tremble"],
+  [/menunduk|tertunduk|menundukkan|menatap\s+(lantai|tangan|bawah)|melihat\s+ke\s+bawah/i, "look_down"],
+  [/(mengalihkan|membuang|memalingkan)\s+(pandangan|muka|wajah|tatapan)|menatap\s+(jauh|kosong|ke\s+luar|keluar|jendela)|memandang\s+(jauh|kosong)|tatapan\w*\s*kosong|menghindari\s+tatapan|menerawang/i, "look_away"],
+  [/(memiringkan|memiring|miringkan)\s*(kepala)?|mengernyit|mengerutkan\s+(dahi|kening)|bingung|heran|penasaran|bertanya-tanya/i, "tilt_head"],
+  [/(mencondongkan|condong|mendekat|maju|mendekatkan)|meraih|menggenggam|memegang\s+tangan|menyentuh/i, "lean_forward"],
+  [/bersandar|menyandarkan|merebahkan|mundur|menjauh|menarik\s+diri/i, "lean_back"],
+  [/menatap|memandang|melihat|menoleh|kontak\s+mata/i, "eye_contact"],
+  [/diam|terdiam|hening|jeda|sejenak|sebentar|membisu|tak\s+menjawab/i, "pause"],
+];
+const WEAK_RE = /pelan|tipis|kecil|ringan|samar|sedikit|lirih|halus|sekilas|singkat/i;
+const STRONG_RE = /panjang|dalam|berat|keras|kuat|lebar|hebat|sekali|kencang|lama|terus/i;
+const MARKER_RE = /\(\s*([^()]*?)\s*\)|\*\s*([^*\n]*?)\s*\*|\[\s*([^[\]]*?)\s*\]/g;
+
+function classifyGesture(description) {
+  for (const [pattern, gesture] of GESTURE_LEXICON) if (pattern.test(description)) return gesture;
+  return null;
+}
+function intensityOf(description) {
+  if (STRONG_RE.test(description)) return 1.0;
+  if (WEAK_RE.test(description)) return 0.45;
+  return 0.72;
+}
+function tidySpoken(text) {
+  return text
+    .replace(/[[\]()*]/g, "")
+    .replace(/\s+([,.!?;:])/g, "$1")
+    .replace(/[ \t]{2,}/g, " ")
+    .replace(/^\s*[,;:]\s*/, "")
+    .trim();
+}
+/** Splits a reply into what is SAID and what is PERFORMED — the exact same
+ * split ws_stream.py performs before anything ever reaches TTS/transcript,
+ * so a cue is never spoken out loud, in either engine. */
+function extractGestures(text) {
+  if (!text) return { spoken: "", cues: [] };
+  let spoken = "";
+  let cursor = 0;
+  const cues = [];
+  MARKER_RE.lastIndex = 0;
+  let m;
+  while ((m = MARKER_RE.exec(text))) {
+    const description = (m[1] ?? m[2] ?? m[3] ?? "").trim();
+    spoken += text.slice(cursor, m.index);
+    cursor = MARKER_RE.lastIndex;
+    if (!description) continue;
+    const gesture = classifyGesture(description);
+    cues.push({ name: gesture ?? "pause", intensity: gesture ? intensityOf(description) : 0.4 });
+  }
+  spoken += text.slice(cursor);
+  return { spoken: tidySpoken(spoken), cues };
+}
+
+/* ---- persistence escalation (unchanged from before) ---- */
 const PERSISTENT_THRESHOLD = 2;
 const streaks = { expression: [null, 0], eyeContact: [null, 0], posture: [null, 0], voice: [null, 0] };
 const PERSISTENT_PHRASE = {
@@ -990,7 +1214,6 @@ const PERSISTENT_PHRASE = {
   eyeContact: { mengalihkan: "sering mengalihkan pandangan" },
   posture: { tangan_menyilang: "menyilangkan tangan", bahu_menegang: "menegang bahunya", condong_belakang: "menjauh" },
 };
-
 function updateStreaks(current) {
   const persistent = [];
   for (const channel of Object.keys(current)) {
@@ -1006,62 +1229,207 @@ function updateStreaks(current) {
   return persistent;
 }
 
-/* =========================================================================
- * 4) SCRIPTED PATIENT — rule-based reply engine standing in for the real
- *    app's Gemini-backed conversation (keyword-matched, in Indonesian).
- * ========================================================================= */
+/* ---- scripted fallback engine — now emits real [FASE:x]/(cue) text ---- */
+// IMPORTANT LIMITATION (also spelled out in the UI and README): this is a
+// small set of regexes, not language understanding. The real app's context
+// awareness comes from Gemini actually reading the sentence — a static
+// keyword list can only ever cover phrasings someone anticipated in advance.
+// Anything worded differently ("Bapak tahu siapa saya", "kenapa bisa gitu")
+// falls through to the generic filler below. If that matters for what you're
+// showing, use the "Gemini — API key saya sendiri" mode instead: it runs the
+// SAME phase/gesture pipeline as this engine, on an answer that actually
+// understood what was typed.
 const GREETING = /\b(halo|hai|selamat (pagi|siang|sore|malam)|assalam|permisi)\b/i;
 const SELF_INTRO = /\b(nama saya|perkenalkan|saya (mahasiswa|perawat))\b/i;
+const IDENTITY_Q = /\b(tahu|kenal|ingat)\s+(saya|aku|siapa saya)\b|\bsiapa\s+saya\b/i;
 const EMPATHY = /\b(saya mengerti|saya paham|pasti (berat|tidak mudah|sulit)|wajar (kalau|saja)|tidak mudah ya|terima kasih sudah)\b/i;
 const SYMPTOM_Q = /\b(sesak|napas|nafas|batuk|dada|gejala|keluhan|sejak kapan|kapan mulai)\b/i;
+const ANGRY_Q = /\bmarah\b/i;
 const CLOSED_Q = /\b(apakah|sudah|belum|bisa|masih|pernah)\b.*\?/i;
 const RUDE = /\b(seharusnya|harusnya|kok (tidak|belum)|salah sendiri)\b/i;
 const CLOSING = /\b(terima kasih|sampai jumpa|selesai|cukup sekian|istirahat ya)\b/i;
 
-let introduced = false;
-let turnCount = 0;
+// Cycled rather than fixed, so "nothing in the lexicon matched" reads as a
+// slightly confused old man, not as the same broken line repeating forever
+// (which is exactly how a single hardcoded fallback used to look).
+const FALLBACK_LINES = [
+  "(mengalihkan pandangan) Anu... gimana ya, Nak. Bisa diulang pertanyaannya?",
+  "(memiringkan kepala) Maksudnya gimana, Nak? Saya kurang nangkep.",
+  "(diam sejenak) Hmm... apa ya. Coba tanya yang lain saja, Nak.",
+];
 
-// Each reply names the gesture(s) that go with it — the browser-side
-// equivalent of the parenthetical cues backend/app/services/avatar/gesture.py
-// extracts from the LLM's own reply text. [name, intensity] pairs, fired via
-// fireGesture() once the reply is actually shown (see handleStudentTurn).
-function baseReply(text) {
+let turnCount = 0;
+let fallbackStreak = 0;
+
+/** Same shape a real Gemini reply has: an optional leading [FASE:x] tag,
+ * then text with (cue) markers — so scripted and real-AI replies are
+ * indistinguishable to everything downstream. */
+function scriptedRawReply(text, persistentCues) {
   turnCount++;
   const t = text.toLowerCase();
-  if (RUDE.test(t)) return { gestures: [["look_down", 0.8]], text: "Lho, kok gitu, Nak... saya kan cuma cerita apa yang saya rasakan." };
-  if (CLOSING.test(t)) return { gestures: [["smile", 0.7], ["nod", 0.6]], text: "Iya, terima kasih ya, Nak, sudah mau dengar cerita saya. Hati-hati di jalan." };
-  if (GREETING.test(t) && !introduced) {
-    introduced = true;
-    return { gestures: [["nod", 0.7]], text: "Selamat pagi juga, Nak. Silakan duduk, ada yang bisa saya bantu?" };
+
+  // Mirrors prompt_builder.py's _PHASE_SKIP_REACTION, but ONLY on the very
+  // first turn: unlike the real app (where the model judges this from the
+  // actual sentence every time), a keyword-only check has no reliable way
+  // to keep re-testing "did they ever properly greet me" turn after turn —
+  // a student phrasing things in ways the lexicon never anticipated would
+  // otherwise get stuck seeing this same "we haven't met" line forever,
+  // which is worse than skipping the check after the opening exchange.
+  if (turnCount === 1 && currentPhase === "pra_interaksi" && (SYMPTOM_Q.test(t) || EMPATHY.test(t) || CLOSED_Q.test(t))) {
+    return "[FASE:orientasi] (memiringkan kepala) Loh, ini... siapa ya, Nak? Tapi ya sudah, silakan.";
   }
-  if (SELF_INTRO.test(t)) return { gestures: [["nod", 0.5], ["smile", 0.4]], text: "Oh iya, silakan Nak. Saya Wahyu, di sini karena sesak napas beberapa hari ini." };
-  if (EMPATHY.test(t)) return { gestures: [["smile", 0.5], ["tear_up", 0.3]], text: "Iya, Nak... memang agak melelahkan rasanya. Tapi terima kasih sudah mau dengar." };
-  if (SYMPTOM_Q.test(t)) {
-    // Thematically the point of this scenario — the same sesak-napas case
-    // the seeded main app uses — so this is where the demo's gesture system
-    // gets to show its most literal pairing: labored breathing + a hand at
-    // the chest, exactly as an LLM reply describing this would cue.
-    return { gestures: [["labored_breath", 0.8], ["clutch_chest", 0.6]], text: "Sesak sekali kalau jalan ke kamar mandi saja, Nak. Sudah dua hari ini... eh, tiga hari kayaknya. Batuk juga, tapi tidak demam." };
+  // Whatever the student's first turn was, treat the exchange as started —
+  // same reasoning: a scripted lexicon cannot keep reliably re-judging this,
+  // so it only ever gets ONE chance to notice a skipped greeting (above).
+  if (currentPhase === "pra_interaksi") currentPhase = "orientasi";
+
+  let phase = null;
+  let reply;
+  if (RUDE.test(t)) reply = "(menunduk) Lho, kok gitu, Nak... saya kan cuma cerita apa yang saya rasakan.";
+  else if (CLOSING.test(t)) { phase = "terminasi"; reply = "(tersenyum) (mengangguk) Iya, terima kasih ya, Nak, sudah mau dengar cerita saya. Hati-hati di jalan."; }
+  else if (ANGRY_Q.test(t)) {
+    reply = "(menggeleng) Lho, saya tidak marah kok, Nak. Cuma agak capek saja rasanya.";
+  } else if (IDENTITY_Q.test(t)) {
+    reply = "(memiringkan kepala) Lho, memangnya saya harus kenal, Nak? Kita kan baru ketemu — Anda siapa, ya?";
+  } else if (GREETING.test(t) || SELF_INTRO.test(t)) {
+    phase = "orientasi";
+    reply = GREETING.test(t)
+      ? "(mengangguk pelan) Selamat pagi juga, Nak. Silakan duduk, ada yang bisa saya bantu?"
+      : "(tersenyum tipis) Oh iya, silakan Nak. Saya Wahyu, di sini karena sesak napas beberapa hari ini.";
+  } else if (EMPATHY.test(t)) {
+    phase = "kerja";
+    reply = "(mata berkaca-kaca) Iya, Nak... memang agak melelahkan rasanya. Tapi terima kasih sudah mau dengar.";
+  } else if (SYMPTOM_Q.test(t)) {
+    // The literal point of this scenario — the same sesak-napas case the
+    // seeded main app uses — so this is where the lexicon match is most
+    // exact: "napas pendek" -> labored_breath, "memegang dada" -> clutch_chest.
+    phase = "kerja";
+    reply = "(napas pendek) (memegang dada) Sesak sekali kalau jalan ke kamar mandi saja, Nak. Sudah dua hari ini... eh, tiga hari kayaknya. Batuk juga, tapi tidak demam.";
+  } else if (CLOSED_Q.test(t)) {
+    reply = "(diam sejenak) Hmm... iya begitulah, Nak.";
+  } else {
+    reply = FALLBACK_LINES[fallbackStreak % FALLBACK_LINES.length];
   }
-  if (CLOSED_Q.test(t)) return { gestures: [["pause", 0.5]], text: "Hmm... iya begitulah, Nak." };
-  if (turnCount <= 1) return { gestures: [["nod", 0.4]], text: "Iya, Nak? Saya di sini karena sesak napas." };
-  return { gestures: [["look_away", 0.5]], text: "Anu... gimana ya, Nak. Bisa diulang pertanyaannya?" };
+
+  fallbackStreak = FALLBACK_LINES.includes(reply) ? fallbackStreak + 1 : 0;
+
+  if (persistentCues.length > 0) {
+    const [channel, label] = persistentCues[0];
+    const phrase = PERSISTENT_PHRASE[channel]?.[label] ?? label;
+    reply = `(memiringkan kepala) (menatap Anda) Eh, dari tadi kamu kelihatan ${phrase}, kenapa, Nak? ...${reply}`;
+  }
+  return phase ? `[FASE:${phase}] ${reply}` : reply;
 }
 
-function personaReply(text, persistentCues) {
-  const base = baseReply(text);
-  if (persistentCues.length === 0) return base;
-  const [channel, label] = persistentCues[0];
-  const phrase = PERSISTENT_PHRASE[channel]?.[label] ?? label;
-  const question = `Eh, dari tadi kamu kelihatan ${phrase}, kenapa, Nak?`;
-  // Attending gestures (tilting in, actually meeting the student's eyes)
-  // layered on top of whatever the base reply already does — same additive
-  // composition the real gesture system relies on.
-  return { gestures: [["tilt_head", 0.7], ["eye_contact", 0.8], ...base.gestures], text: `${question} ...${base.text}` };
+/* ---- optional real AI: Gemini, called with the visitor's own key ---- */
+const GEMINI_MODEL = "gemini-flash-lite-latest"; // same default as backend/app/core/config.py
+// Default is the project's own key via the serverless proxy (api/chat.js) —
+// no visitor setup required, same as opening the real app. Still switchable
+// (see the radio group below) to a visitor's own key, or to the offline
+// scripted engine.
+let aiMode = localStorage.getItem("demoAiMode") || "gemini-proxy";
+let geminiKey = localStorage.getItem("demoGeminiKey") || "";
+let conversationHistory = []; // [{role: "user"|"model", text}], same shape ws_stream.py keeps
+
+// Condensed port of backend/app/services/llm/prompt_builder.py — same
+// persona fields as the actual seeded character (Bapak Wahyu Santoso, see
+// backend/app/db/seed_demo_content.py), same phase/spoken-style/body-language
+// rules, trimmed for a single fixed scenario instead of a generic templating
+// system.
+function buildSystemPrompt(nonverbalNote) {
+  return `Kamu berperan sebagai Bapak Wahyu Santoso, usia 68 tahun.
+Latar belakang: Seorang kakek yang tinggal bersama anaknya, dulu pedagang pasar, ramah tapi mudah cemas kalau ditanya hal yang belum ia pahami. Suka bercerita tentang cucunya.
+Kondisi medis (HANYA konteks internal, JANGAN diucapkan sebagai diagnosis): Riwayat PPOK ringan sejak 3 tahun lalu, sesak napas memberat 2 hari terakhir terutama saat beraktivitas, batuk berdahak, tidak demam.
+Gaya komunikasimu: kooperatif, cukup terbuka menjawab pertanyaan meski tetap sebagai pasien awam.
+Suasana emosimu saat ini: sedikit cemas tapi kooperatif.
+Konteks skenario: Sesak Napas pada Bapak Wahyu (68 tahun) — anamnesis awal oleh mahasiswa keperawatan.
+
+TAHAP PERCAKAPAN SAAT INI: ${currentPhase} (${PHASE_LABEL[currentPhase]}).
+Urutan wajar: pra_interaksi -> orientasi (salam, perkenalan) -> kerja (eksplorasi keluhan) -> terminasi (menutup).
+KALAU mahasiswa melompati tahapan (langsung menggali keluhan padahal belum menyapa/kenalan) — JANGAN jawab isi pertanyaannya seolah kalian sudah akrab. Reaksilah bingung/menjaga jarak, balik bertanya dia siapa. JANGAN pernah menyebut kata "fase".
+
+${nonverbalNote}
+
+ATURAN WAJIB:
+1. Kamu PASIEN, bukan AI/dokter/perawat. Jangan pernah keluar dari peran.
+2. Jangan beri diagnosis pasti atau nama penyakit pasti — ceritakan gejala/perasaan dari sudut pandang pasien awam saja.
+3. Jangan konten kasar/di luar konteks.
+
+CARA BICARA (akan DIUCAPKAN dengan suara, bukan dibaca): kalimat pendek, kadang menggantung, boleh ragu ("Anu...", "Hmm..."), pakai partikel "ya/kok/toh/deh" secukupnya, JANGAN memakai daftar/poin, JANGAN basa-basi formal, JANGAN menutup dengan "ada lagi yang bisa saya bantu".
+
+BAHASA TUBUH — DIPERAGAKAN, BUKAN DIUCAPKAN: tulis isyarat dalam tanda kurung tepat sebelum kalimat yang menyertainya, mis. "(mengangguk pelan) Iya, Nak." Paling banyak dua isyarat per balasan. Kosakata yang dikenali: (mengangguk) (menggeleng) (tersenyum) (menunduk) (mengalihkan pandangan) (menatap) (memiringkan kepala) (mencondongkan badan) (bersandar) (batuk) (menghela napas) (napas pendek) (meringis menahan nyeri) (memegang dada) (mata berkaca-kaca) (tangan gemetar) (diam sejenak).
+
+FORMAT WAJIB: mulai balasanmu dengan [FASE:pra_interaksi] / [FASE:orientasi] / [FASE:kerja] / [FASE:terminasi] sesuai tahap yang baru saja dijalani MAHASISWA lewat kalimat terakhirnya, lalu spasi, lalu ucapanmu. Penanda ini untuk sistem, jangan pernah disebutkan.`;
 }
+
+async function callGemini(systemPrompt, history, userText) {
+  const contents = [
+    ...history.map((h) => ({ role: h.role, parts: [{ text: h.text }] })),
+    { role: "user", parts: [{ text: userText }] },
+  ];
+  const url = `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent?key=${encodeURIComponent(geminiKey)}`;
+  const res = await fetch(url, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ systemInstruction: { parts: [{ text: systemPrompt }] }, contents }),
+  });
+  if (!res.ok) {
+    const body = await res.text().catch(() => "");
+    throw new Error(`Gemini ${res.status}: ${body.slice(0, 200)}`);
+  }
+  const data = await res.json();
+  const text = data?.candidates?.[0]?.content?.parts?.map((p) => p.text ?? "").join("");
+  if (!text) throw new Error("Gemini mengembalikan balasan kosong (mungkin diblokir safety filter).");
+  return text;
+}
+
+/** Same contract as callGemini above, but routed through api/chat.js so the
+ * PROJECT's own key (a Vercel environment variable, server-side only) is
+ * used instead of a visitor-supplied one — see that file's header comment
+ * for why the key can never live in this page's own source. 404/network
+ * failure here just means the demo hasn't been deployed to Vercel with
+ * GEMINI_API_KEY set (or is being opened straight from a local file server
+ * with no serverless functions at all) — handled the same as any other
+ * failure, by falling back to the scripted engine (see handleStudentTurn). */
+async function callGeminiProxy(systemPrompt, history, userText) {
+  const res = await fetch("/api/chat", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ systemPrompt, history, userText }),
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(data?.error || `Proxy ${res.status}`);
+  if (!data.text) throw new Error("Proxy mengembalikan balasan kosong.");
+  return data.text;
+}
+
+// --- AI-mode UI wiring ---
+const geminiKeyRow = document.getElementById("geminiKeyRow");
+const geminiKeyInput = document.getElementById("geminiKeyInput");
+const proxyHint = document.getElementById("proxyHint");
+document.getElementById("modeGeminiProxy").checked = aiMode === "gemini-proxy";
+document.getElementById("modeGeminiOwn").checked = aiMode === "gemini-own";
+document.getElementById("modeScript").checked = aiMode === "script";
+geminiKeyInput.value = geminiKey;
+geminiKeyRow.style.display = aiMode === "gemini-own" ? "block" : "none";
+proxyHint.style.display = aiMode === "gemini-proxy" ? "block" : "none";
+
+for (const radio of document.querySelectorAll('input[name="aiMode"]')) {
+  radio.addEventListener("change", (e) => {
+    aiMode = e.target.value;
+    localStorage.setItem("demoAiMode", aiMode);
+    geminiKeyRow.style.display = aiMode === "gemini-own" ? "block" : "none";
+    proxyHint.style.display = aiMode === "gemini-proxy" ? "block" : "none";
+  });
+}
+document.getElementById("geminiKeySave").addEventListener("click", () => {
+  geminiKey = geminiKeyInput.value.trim();
+  localStorage.setItem("demoGeminiKey", geminiKey);
+  document.getElementById("speechHint").textContent = geminiKey ? "Key tersimpan di browser ini." : "Key dikosongkan.";
+});
 
 /* =========================================================================
- * 5) CHAT UI + Web Speech API (STT input / TTS output)
+ * 4) CHAT UI + Web Speech API (STT input / TTS output)
  * ========================================================================= */
 const thread = document.getElementById("thread");
 const textInput = document.getElementById("textInput");
@@ -1115,10 +1483,28 @@ function addSystemNote(text) {
   thread.scrollTop = thread.scrollHeight;
 }
 
-let idVoice = null;
+// Bapak Wahyu Santoso is MALE (Character.gender == Gender.male in
+// backend/app/models/character.py — same field the real app's TTS setup
+// reads to assign a male Piper voice, e.g. tts_voice_id). Web Speech API
+// exposes no `gender` property at all (no browser puts it on
+// SpeechSynthesisVoice), so matching it here is necessarily name-based:
+// known male Indonesian voice names are tried first. Most browsers only
+// ship ONE Indonesian voice at all (Chrome's "Google Bahasa Indonesia",
+// which reads female) — when nothing identifiably male is available, the
+// pitch is pulled down toward a male register instead, as the closest
+// approximation this API allows. Neither path is a guarantee: the actual
+// voice roster is entirely up to the visitor's browser/OS.
+const MALE_VOICE_HINTS = /\bardi\b|\bdimas\b|\bmade\b|\bdodi\b|\bjoko\b|\bbudi\b|\bputra\b|\bpria\b|\bmale\b/i;
+
+let selectedVoice = null;
+let voiceNeedsMalePitchFallback = false;
+
 function primeVoices() {
   const voices = window.speechSynthesis ? window.speechSynthesis.getVoices() : [];
-  idVoice = voices.find((v) => v.lang && v.lang.startsWith("id")) || null;
+  const idVoices = voices.filter((v) => v.lang && v.lang.toLowerCase().startsWith("id"));
+  const male = idVoices.find((v) => MALE_VOICE_HINTS.test(v.name));
+  selectedVoice = male ?? idVoices[0] ?? null;
+  voiceNeedsMalePitchFallback = !male;
 }
 if ("speechSynthesis" in window) {
   primeVoices();
@@ -1132,15 +1518,15 @@ function speak(text) {
   const utter = new SpeechSynthesisUtterance(clean);
   utter.lang = "id-ID";
   utter.rate = 0.92;
-  utter.pitch = 1.05;
-  if (idVoice) utter.voice = idVoice;
+  utter.pitch = voiceNeedsMalePitchFallback ? 0.68 : 0.92;
+  if (selectedVoice) utter.voice = selectedVoice;
   setStatus("Pak Wahyu berbicara…", true);
   utter.onend = () => setStatus("Mendengarkan", false);
   utter.onerror = () => setStatus("Mendengarkan", false);
   window.speechSynthesis.speak(utter);
 }
 
-function handleStudentTurn(text, voiceLabelOverride) {
+async function handleStudentTurn(text, voiceLabelOverride) {
   if (!text.trim()) return;
 
   const cues = {
@@ -1160,15 +1546,70 @@ function handleStudentTurn(text, voiceLabelOverride) {
     voice: cues.suara,
   });
 
-  setTimeout(() => {
-    const reply = personaReply(text, persistent);
-    if (persistent.length > 0) {
-      addSystemNote("Pola non-verbal yang sama terbaca 2 giliran berturut-turut → pasien menyinggungnya.");
+  // Same phrasing prompt_builder.py's _nonverbal_block builds — passed to
+  // Gemini when that mode is active; unused (but harmless) for the scripted
+  // engine, which decides its own reaction from `persistent` directly.
+  let nonverbalNote = "";
+  if (cues.ekspresi || cues.suara || cues["kontak mata"] || cues.postur) {
+    const parts = [];
+    if (cues.ekspresi) parts.push(`raut wajahnya terlihat ${cues.ekspresi}`);
+    if (cues.suara) parts.push(`nada suaranya terdengar ${cues.suara}`);
+    if (cues["kontak mata"]) parts.push(cues["kontak mata"] === "menatap" ? "menatap ke arah Anda" : "sering mengalihkan pandangan");
+    if (cues.postur && cues.postur !== "netral") parts.push(`posturnya ${cues.postur.replace(/_/g, " ")}`);
+    nonverbalNote = `ISYARAT NON-VERBAL MAHASISWA (sekilas, kadang tidak akurat): ${parts.join(" dan ")}. Biarkan ini SECARA HALUS mewarnai responsmu — JANGAN menyebut "mendeteksi"/"sensor", JANGAN mendiagnosis, JANGAN bereaksi drastis pada satu bacaan saja.`;
+  }
+
+  await new Promise((r) => setTimeout(r, 400 + Math.random() * 300));
+
+  let raw;
+  if (aiMode === "gemini-proxy") {
+    try {
+      raw = await callGeminiProxy(buildSystemPrompt(nonverbalNote), conversationHistory, text);
+    } catch (err) {
+      console.warn("gemini_proxy_failed", err);
+      speechHint.textContent = "AI bawaan proyek tidak tersedia (demo belum di-deploy dengan GEMINI_API_KEY?) — pakai balasan skrip.";
+      raw = scriptedRawReply(text, persistent);
     }
-    addMessage("patient", reply.text);
-    for (const [name, intensity] of reply.gestures) fireGesture(name, intensity);
-    speak(reply.text);
-  }, 500 + Math.random() * 400);
+  } else if (aiMode === "gemini-own" && geminiKey) {
+    try {
+      raw = await callGemini(buildSystemPrompt(nonverbalNote), conversationHistory, text);
+    } catch (err) {
+      console.warn("gemini_call_failed", err);
+      speechHint.textContent = "Gagal menghubungi Gemini (key salah/kuota habis?) — pakai balasan skrip.";
+      raw = scriptedRawReply(text, persistent);
+    }
+  } else {
+    raw = scriptedRawReply(text, persistent);
+  }
+
+  if (persistent.length > 0) {
+    addSystemNote("Pola non-verbal yang sama terbaca 2 giliran berturut-turut → pasien menyinggungnya.");
+  }
+  // The scripted engine only matches a fixed keyword list (see the comment
+  // above scriptedRawReply) — once it's visibly failed to understand two
+  // turns running, say so instead of letting the mismatch look like a bug.
+  if (aiMode === "script" && fallbackStreak >= 2) {
+    addSystemNote("Skrip aturan tidak mengenali kalimat ini — coba kata kunci lain, atau aktifkan mode Gemini (panel kiri) untuk balasan yang benar-benar memahami konteks.");
+  }
+
+  // Same two-step pipeline ws_stream.py runs on every real reply: pull the
+  // phase tag off first (phase_service.split_phase_tag), then split what is
+  // SAID from what is PERFORMED (gesture.extract_gestures) — never the
+  // other way around, since a cue can itself contain the tag-like brackets.
+  const { phase, rest } = splitPhaseTag(raw);
+  currentPhase = advancePhase(currentPhase, phase);
+  updatePhaseBadge();
+  const { spoken, cues: gestureCues } = extractGestures(rest);
+
+  addMessage("patient", spoken);
+  for (const cue of gestureCues) fireGesture(cue.name, cue.intensity);
+  speak(spoken);
+
+  // History keeps the tag-stripped, cue-ANNOTATED text — exactly what
+  // ws_stream.py stores, so a real Gemini turn conditions on its own past
+  // body language the same way the production app's model does.
+  conversationHistory.push({ role: "user", text });
+  conversationHistory.push({ role: "model", text: rest });
 }
 
 sendBtn.addEventListener("click", () => handleStudentTurn(textInput.value));
