@@ -1,0 +1,547 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>THERA-COMM AI — Demo</title>
+<meta
+  name="description"
+  content="Demo statis THERA-COMM AI: simulasi komunikasi terapeutik dengan pasien virtual 3D yang memahami ekspresi wajah, nada suara, kontak mata, dan postur tubuh mahasiswa."
+/>
+<link
+  rel="icon"
+  href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%A9%BA%3C/text%3E%3C/svg%3E"
+/>
+<style>
+  :root {
+    --bg: 245 248 250;
+    --raised: 251 253 254;
+    --surface: 255 255 255;
+    --primary: 13 115 119;
+    --primary-dark: 9 83 87;
+    --primary-soft: 230 247 247;
+    --accent: 37 108 214;
+    --accent-soft: 232 243 254;
+    --text: 15 26 42;
+    --muted: 85 103 124;
+    --faint: 147 164 184;
+    --border: 222 231 238;
+    --border-strong: 195 210 222;
+    --danger: 185 28 28;
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0;
+    background: rgb(var(--bg));
+    color: rgb(var(--text));
+    font-family: "Segoe UI", ui-sans-serif, system-ui, -apple-system, Arial, sans-serif;
+    scroll-behavior: smooth;
+  }
+  img { max-width: 100%; }
+  a { color: rgb(var(--accent)); }
+
+  .wrap { max-width: 72rem; margin: 0 auto; padding: 0 1.5rem; }
+
+  header.site {
+    position: sticky; top: 0; z-index: 20;
+    background: rgb(var(--raised) / 0.92);
+    backdrop-filter: blur(6px);
+    border-bottom: 1px solid rgb(var(--border));
+  }
+  header.site .bar {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 0.85rem 1.5rem;
+  }
+  .brand { display: flex; align-items: center; gap: 0.55rem; font-weight: 700; font-size: 1.05rem; }
+  .brand .dot {
+    width: 0.6rem; height: 0.6rem; border-radius: 999px;
+    background: rgb(var(--primary));
+    box-shadow: 0 0 0 4px rgb(var(--primary-soft));
+  }
+  nav.site-nav { display: flex; gap: 1.4rem; font-size: 0.9rem; }
+  nav.site-nav a { color: rgb(var(--muted)); text-decoration: none; font-weight: 600; }
+  nav.site-nav a:hover { color: rgb(var(--primary)); }
+
+  .demo-banner {
+    background: rgb(var(--primary));
+    color: white;
+    text-align: center;
+    font-size: 0.82rem;
+    padding: 0.45rem 1rem;
+    line-height: 1.5rem;
+  }
+  .demo-banner strong { font-weight: 700; }
+
+  section { padding: 4rem 0; }
+  section.tight { padding: 2.5rem 0; }
+
+  .eyebrow {
+    text-transform: uppercase; letter-spacing: 0.08em; font-size: 0.72rem;
+    font-weight: 700; color: rgb(var(--primary));
+  }
+  h1 { font-size: clamp(1.9rem, 3.6vw, 2.7rem); line-height: 1.15; margin: 0.5rem 0 1rem; }
+  h2 { font-size: 1.55rem; margin: 0 0 0.35rem; }
+  p.lede { color: rgb(var(--muted)); font-size: 1.05rem; line-height: 1.7rem; max-width: 40rem; }
+  p.sub { color: rgb(var(--muted)); margin: 0 0 2rem; max-width: 42rem; }
+
+  .hero-grid {
+    display: grid; grid-template-columns: 1.05fr 1fr; gap: 2.5rem; align-items: center;
+  }
+  @media (max-width: 860px) { .hero-grid { grid-template-columns: 1fr; } }
+
+  .badges { display: flex; flex-wrap: wrap; gap: 0.5rem; margin: 1.4rem 0; }
+  .badge {
+    font-size: 0.78rem; font-weight: 600; color: rgb(var(--primary-dark));
+    background: rgb(var(--primary-soft)); border: 1px solid rgb(var(--border));
+    padding: 0.3rem 0.65rem; border-radius: 999px;
+  }
+
+  .cta-row { display: flex; gap: 0.75rem; flex-wrap: wrap; margin-top: 1.5rem; }
+  .btn {
+    display: inline-flex; align-items: center; gap: 0.4rem;
+    padding: 0.7rem 1.15rem; border-radius: 0.5rem; font-weight: 700; font-size: 0.92rem;
+    border: 1px solid rgb(var(--border-strong)); cursor: pointer; text-decoration: none;
+  }
+  .btn.primary { background: rgb(var(--primary)); color: #fff; border-color: rgb(var(--primary-dark)); box-shadow: 0 2px 0 0 rgb(var(--primary-dark)); }
+  .btn.primary:hover { background: rgb(var(--primary-dark)); }
+  .btn.ghost { background: rgb(var(--surface)); color: rgb(var(--text)); box-shadow: 0 2px 0 0 rgb(var(--border-strong)); }
+  .btn.ghost:hover { background: rgb(var(--primary-soft)); }
+
+  .avatar-card {
+    background: rgb(var(--surface));
+    border: 1px solid rgb(var(--border));
+    border-radius: 0.75rem;
+    box-shadow: 0 2px 0 0 rgb(var(--border-strong));
+    overflow: hidden;
+  }
+  .avatar-stage { position: relative; aspect-ratio: 4 / 5; background: radial-gradient(circle at 50% 30%, rgb(var(--primary-soft)), rgb(var(--bg))); }
+  .avatar-stage canvas { display: block; width: 100%; height: 100%; }
+  .avatar-caption {
+    display: flex; align-items: center; justify-content: space-between; gap: 0.5rem;
+    padding: 0.7rem 1rem; border-top: 1px solid rgb(var(--border)); font-size: 0.8rem; color: rgb(var(--muted));
+  }
+  .avatar-status { display: flex; align-items: center; gap: 0.4rem; }
+  .spin {
+    width: 0.8rem; height: 0.8rem; border-radius: 999px;
+    border: 2px solid rgb(var(--border-strong)); border-top-color: rgb(var(--primary));
+    animation: spin 0.8s linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .avatar-fallback {
+    position: absolute; inset: 0; display: none; flex-direction: column; align-items: center;
+    justify-content: center; text-align: center; gap: 0.5rem; padding: 1.5rem; color: rgb(var(--muted));
+    font-size: 0.85rem;
+  }
+
+  .feature-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr)); gap: 1.1rem; margin-top: 2rem; }
+  .feature {
+    background: rgb(var(--surface)); border: 1px solid rgb(var(--border)); border-radius: 0.6rem;
+    padding: 1.1rem 1.2rem; box-shadow: 0 2px 0 0 rgb(var(--border-strong));
+  }
+  .feature .icon { font-size: 1.4rem; }
+  .feature h3 { font-size: 0.98rem; margin: 0.5rem 0 0.35rem; }
+  .feature p { font-size: 0.85rem; color: rgb(var(--muted)); margin: 0; line-height: 1.5rem; }
+  .feature .tag {
+    display: inline-block; margin-top: 0.55rem; font-size: 0.68rem; font-weight: 700;
+    color: rgb(var(--accent)); background: rgb(var(--accent-soft)); padding: 0.15rem 0.5rem; border-radius: 999px;
+  }
+
+  .transcript-panel {
+    background: rgb(var(--surface)); border: 1px solid rgb(var(--border)); border-radius: 0.75rem;
+    box-shadow: 0 2px 0 0 rgb(var(--border-strong)); padding: 1.3rem; margin-top: 1.6rem;
+  }
+  .transcript-head { display: flex; justify-content: space-between; align-items: center; gap: 1rem; margin-bottom: 1rem; flex-wrap: wrap; }
+  #chatlog { min-height: 22rem; display: flex; flex-direction: column; gap: 0.7rem; }
+  .msg { max-width: 78%; padding: 0.65rem 0.9rem; border-radius: 0.7rem; font-size: 0.92rem; line-height: 1.5rem; }
+  .msg.student { align-self: flex-end; background: rgb(var(--primary-soft)); border: 1px solid rgb(var(--border)); }
+  .msg.patient { align-self: flex-start; background: rgb(var(--bg)); border: 1px solid rgb(var(--border)); }
+  .msg .who { display: block; font-size: 0.7rem; font-weight: 700; color: rgb(var(--muted)); margin-bottom: 0.2rem; }
+  .cues { display: flex; flex-wrap: wrap; gap: 0.3rem; margin-top: 0.45rem; }
+  .cue-pill {
+    font-size: 0.68rem; font-weight: 700; padding: 0.12rem 0.5rem; border-radius: 999px;
+    background: rgb(var(--surface)); border: 1px solid rgb(var(--border-strong)); color: rgb(var(--muted));
+  }
+  .cue-pill.concern { color: rgb(var(--danger)); border-color: rgb(var(--danger) / 0.4); background: rgb(var(--danger) / 0.06); }
+  .system-note {
+    align-self: center; font-size: 0.74rem; font-weight: 700; color: rgb(var(--primary-dark));
+    background: rgb(var(--primary-soft)); border: 1px dashed rgb(var(--primary));
+    padding: 0.4rem 0.8rem; border-radius: 0.5rem; max-width: 90%; text-align: center;
+  }
+
+  .arch-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr)); gap: 1rem; margin-top: 1.6rem; }
+  .arch-item { border: 1px solid rgb(var(--border)); border-radius: 0.5rem; padding: 0.9rem 1rem; background: rgb(var(--surface)); }
+  .arch-item .k { font-size: 0.7rem; font-weight: 700; color: rgb(var(--faint)); text-transform: uppercase; letter-spacing: 0.05em; }
+  .arch-item .v { font-size: 0.88rem; margin-top: 0.25rem; }
+
+  footer {
+    border-top: 1px solid rgb(var(--border)); padding: 2.2rem 0; color: rgb(var(--muted)); font-size: 0.82rem;
+  }
+  footer .wrap { display: flex; justify-content: space-between; gap: 1rem; flex-wrap: wrap; }
+
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: 13 17 23; --raised: 19 24 32; --surface: 22 27 36;
+      --primary: 45 175 178; --primary-dark: 27 130 133; --primary-soft: 15 46 47;
+      --accent: 96 156 240; --accent-soft: 17 33 56;
+      --text: 226 232 240; --muted: 148 163 184; --faint: 100 116 139;
+      --border: 40 48 61; --border-strong: 55 65 81; --danger: 248 113 113;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: 13 17 23; --raised: 19 24 32; --surface: 22 27 36;
+    --primary: 45 175 178; --primary-dark: 27 130 133; --primary-soft: 15 46 47;
+    --accent: 96 156 240; --accent-soft: 17 33 56;
+    --text: 226 232 240; --muted: 148 163 184; --faint: 100 116 139;
+    --border: 40 48 61; --border-strong: 55 65 81; --danger: 248 113 113;
+  }
+</style>
+</head>
+<body>
+
+<div class="demo-banner">
+  <strong>Halaman demo statis</strong> — hanya menunjukkan tampilan &amp; alur, tanpa backend sungguhan
+  (STT/LLM/TTS/DB tidak berjalan di sini). Model 3D di kanan adalah aset asli aplikasi, dirender langsung di browser Anda.
+</div>
+
+<header class="site">
+  <div class="bar wrap">
+    <div class="brand"><span class="dot"></span> THERA-COMM AI</div>
+    <nav class="site-nav">
+      <a href="#avatar">Avatar 3D</a>
+      <a href="#fitur">Fitur</a>
+      <a href="#cuplikan">Cuplikan Sesi</a>
+      <a href="#arsitektur">Arsitektur</a>
+    </nav>
+  </div>
+</header>
+
+<section id="avatar">
+  <div class="wrap hero-grid">
+    <div>
+      <span class="eyebrow">Platform AIGC — Virtual Patient</span>
+      <h1>Simulasi komunikasi terapeutik dengan pasien virtual yang membaca bahasa tubuh Anda.</h1>
+      <p class="lede">
+        Mahasiswa keperawatan berlatih komunikasi terapeutik lewat percakapan suara dengan pasien lansia
+        virtual. Sistem memahami bukan cuma kata-kata yang diucapkan, tapi juga ekspresi wajah, nada suara,
+        kontak mata, dan postur tubuh mahasiswa — lalu pasien AI bereaksi secara natural terhadap semua itu,
+        secara real-time.
+      </p>
+      <div class="badges">
+        <span class="badge">🎙️ STT self-hosted (Whisper)</span>
+        <span class="badge">🗣️ TTS + prosodi (Piper)</span>
+        <span class="badge">🙂 Ekspresi wajah</span>
+        <span class="badge">🎚️ Nada suara</span>
+        <span class="badge">👁️ Kontak mata</span>
+        <span class="badge">🧍 Postur tubuh</span>
+        <span class="badge">🩺 Skoring 8 dimensi</span>
+      </div>
+      <div class="cta-row">
+        <a class="btn primary" href="#cuplikan">Lihat cuplikan sesi ▸</a>
+        <a class="btn ghost" href="#arsitektur">Cara kerja teknis</a>
+      </div>
+    </div>
+
+    <div class="avatar-card">
+      <div class="avatar-stage" id="avatar-stage">
+        <div class="avatar-fallback" id="avatar-fallback">
+          <span style="font-size:2rem">🩺</span>
+          <span>Model 3D belum termuat (koneksi lambat atau file model belum diunggah bersama halaman ini).</span>
+        </div>
+      </div>
+      <div class="avatar-caption">
+        <div class="avatar-status" id="avatar-status"><span class="spin"></span> Memuat model 3D…</div>
+        <span>Seret untuk memutar</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="fitur" class="tight">
+  <div class="wrap">
+    <span class="eyebrow">Yang dipahami sistem</span>
+    <h2>Empat kanal non-verbal, satu reaksi yang terasa manusiawi</h2>
+    <p class="sub">
+      Setiap giliran bicara mahasiswa dibaca dari beberapa sisi sekaligus. Semua pemrosesan kamera terjadi
+      di browser mahasiswa sendiri — video mentah tidak pernah dikirim ke server, hanya label ringkas per giliran.
+    </p>
+    <div class="feature-grid">
+      <div class="feature">
+        <div class="icon">🙂</div>
+        <h3>Ekspresi wajah</h3>
+        <p>face-api.js membaca raut wajah (senang, sedih, marah, takut, dst.) langsung dari kamera, di browser.</p>
+        <span class="tag">Client-side</span>
+      </div>
+      <div class="feature">
+        <div class="icon">🎚️</div>
+        <h3>Nada suara</h3>
+        <p>Model speech-emotion self-hosted membaca pitch/energi/tempo bicara mahasiswa — terpisah dari kata-katanya.</p>
+        <span class="tag">Self-hosted</span>
+      </div>
+      <div class="feature">
+        <div class="icon">👁️</div>
+        <h3>Kontak mata</h3>
+        <p>Proksi arah-hadap kepala dari landmark wajah: apakah mahasiswa menatap atau sering mengalihkan pandangan.</p>
+        <span class="tag">Heuristik</span>
+      </div>
+      <div class="feature">
+        <div class="icon">🧍</div>
+        <h3>Postur &amp; gestur</h3>
+        <p>Pose-estimation (MoveNet) mendeteksi condong depan/belakang, tangan menyilang, dan bahu menegang.</p>
+        <span class="tag">TensorFlow.js</span>
+      </div>
+      <div class="feature">
+        <div class="icon">🧠</div>
+        <h3>Reaksi real-time</h3>
+        <p>Sinyal non-verbal giliran itu juga masuk ke prompt pasien AI — bukan cuma dicatat untuk nilai akhir.</p>
+        <span class="tag">Prompt engineering</span>
+      </div>
+      <div class="feature">
+        <div class="icon">🔁</div>
+        <h3>Pola berulang → ditanya</h3>
+        <p>Bacaan sesaat cuma mewarnai nada balasan. Kalau sinyal yang sama berulang 2+ giliran, pasien wajib menyinggungnya.</p>
+        <span class="tag">Anti-overreaction</span>
+      </div>
+      <div class="feature">
+        <div class="icon">🎭</div>
+        <h3>Bahasa tubuh pasien</h3>
+        <p>Isyarat dalam kurung — "(menghela napas)" — dipisah dari ucapan dan diperagakan avatar 3D, bukan diucapkan.</p>
+        <span class="tag">17 gestur</span>
+      </div>
+      <div class="feature">
+        <div class="icon">📋</div>
+        <h3>Skoring &amp; validasi</h3>
+        <p>8 dimensi kompetensi komunikasi dinilai otomatis, hasilnya baru terbuka setelah divalidasi Edukator.</p>
+        <span class="tag">Human-in-the-loop</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="cuplikan" class="tight">
+  <div class="wrap">
+    <span class="eyebrow">Contoh alur (diskenariokan)</span>
+    <h2>Saat sinyal non-verbal negatif berulang, pasien ikut bertanya</h2>
+    <p class="sub">
+      Transkrip di bawah adalah CONTOH yang diskenariokan untuk menunjukkan alurnya, bukan rekaman sesi
+      sungguhan. Klik putar untuk melihat bagaimana bacaan kamera/mikrofon per giliran memengaruhi balasan pasien.
+    </p>
+    <div class="transcript-panel">
+      <div class="transcript-head">
+        <strong>Simulasi: Sesak Napas pada Bapak Wahyu (68 th)</strong>
+        <button class="btn primary" id="play-demo" type="button">▶ Putar cuplikan</button>
+      </div>
+      <div id="chatlog"></div>
+    </div>
+  </div>
+</section>
+
+<section id="arsitektur" class="tight">
+  <div class="wrap">
+    <span class="eyebrow">Di balik layar</span>
+    <h2>Self-hosted &amp; berorientasi latency rendah</h2>
+    <p class="sub">Halaman demo ini statis; baris di bawah menggambarkan bagaimana aplikasi penuhnya berjalan.</p>
+    <div class="arch-grid">
+      <div class="arch-item"><div class="k">Ucapan → Teks</div><div class="v">faster-whisper (self-hosted, CPU)</div></div>
+      <div class="arch-item"><div class="k">Teks → Ucapan</div><div class="v">Piper CLI + prosodi per-karakter</div></div>
+      <div class="arch-item"><div class="k">Otak percakapan</div><div class="v">Gemini streaming + guardrail etik, fallback offline</div></div>
+      <div class="arch-item"><div class="k">Avatar</div><div class="v">3D Three.js, viseme + gestur, dirender di browser mahasiswa</div></div>
+      <div class="arch-item"><div class="k">Non-verbal</div><div class="v">face-api.js + speech-emotion + MoveNet, semua client-side</div></div>
+      <div class="arch-item"><div class="k">Backend</div><div class="v">FastAPI + PostgreSQL, WebSocket per sesi</div></div>
+      <div class="arch-item"><div class="k">Penilaian</div><div class="v">8 dimensi COMFORT, divalidasi Edukator sebelum dirilis</div></div>
+      <div class="arch-item"><div class="k">Target skala</div><div class="v">70 pengguna bersamaan, per-instance sticky WebSocket</div></div>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap">
+    <span>THERA-COMM AI — demo statis, dibuat untuk showcase saja.</span>
+    <span>Aplikasi penuh butuh backend terpisah (lihat README proyek).</span>
+  </div>
+</footer>
+
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://unpkg.com/three@0.169.0/build/three.module.js",
+    "three/addons/": "https://unpkg.com/three@0.169.0/examples/jsm/"
+  }
+}
+</script>
+<script type="module">
+  import * as THREE from "three";
+  import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
+  import { OrbitControls } from "three/addons/controls/OrbitControls.js";
+
+  const stage = document.getElementById("avatar-stage");
+  const statusEl = document.getElementById("avatar-status");
+  const fallbackEl = document.getElementById("avatar-fallback");
+
+  function setStatus(html) {
+    statusEl.innerHTML = html;
+  }
+
+  const scene = new THREE.Scene();
+  const camera = new THREE.PerspectiveCamera(32, 4 / 5, 0.05, 100);
+
+  const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+  renderer.outputColorSpace = THREE.SRGBColorSpace;
+  stage.appendChild(renderer.domElement);
+
+  function resize() {
+    const w = stage.clientWidth;
+    const h = stage.clientHeight;
+    renderer.setSize(w, h, false);
+    camera.aspect = w / h;
+    camera.updateProjectionMatrix();
+  }
+  window.addEventListener("resize", resize);
+
+  scene.add(new THREE.HemisphereLight(0xffffff, 0x445566, 1.1));
+  const key = new THREE.DirectionalLight(0xffffff, 1.4);
+  key.position.set(1.2, 2, 2.2);
+  scene.add(key);
+
+  const controls = new OrbitControls(camera, renderer.domElement);
+  controls.enableDamping = true;
+  controls.autoRotate = true;
+  controls.autoRotateSpeed = 1.6;
+  controls.enablePan = false;
+  controls.minDistance = 0.3;
+  controls.maxDistance = 5;
+
+  let modelRoot = null;
+
+  function frameCameraOn(object3d) {
+    const box = new THREE.Box3().setFromObject(object3d);
+    const size = box.getSize(new THREE.Vector3());
+    const center = box.getCenter(new THREE.Vector3());
+    // Frame on the head/shoulders, not full-body feet-to-head — this is a
+    // bust-style conversational avatar shot, matching how the real app
+    // frames its patient (see apps/thera-comm-ai's Avatar3DScene camera).
+    const headCenter = new THREE.Vector3(center.x, box.max.y - size.y * 0.22, center.z);
+    const radius = Math.max(size.x, size.y * 0.4, 0.4);
+    camera.position.set(headCenter.x, headCenter.y, headCenter.z + radius * 2.6);
+    controls.target.copy(headCenter);
+    controls.update();
+  }
+
+  const loader = new GLTFLoader();
+  loader.load(
+    "./assets/pak-slamet-riyadi.glb",
+    (gltf) => {
+      modelRoot = gltf.scene;
+      modelRoot.traverse((node) => {
+        if (node.isMesh) {
+          node.castShadow = false;
+          node.receiveShadow = false;
+        }
+      });
+      scene.add(modelRoot);
+      resize();
+      frameCameraOn(modelRoot);
+      setStatus('<span style="color:rgb(13 115 119)">●</span> Model 3D asli — coba seret');
+    },
+    undefined,
+    (err) => {
+      console.warn("avatar_model_failed", err);
+      fallbackEl.style.display = "flex";
+      setStatus("Model 3D gagal dimuat");
+    }
+  );
+
+  resize();
+  (function animate() {
+    requestAnimationFrame(animate);
+    controls.update();
+    renderer.render(scene, camera);
+  })();
+</script>
+
+<script>
+  // Scripted (non-live) transcript demonstrating how repeated non-verbal
+  // cues escalate a patient's reaction — mirrors the actual behaviour in
+  // backend/app/api/v1/ws_stream.py (_update_nonverbal_streaks) and
+  // backend/app/services/llm/prompt_builder.py (_PERSISTENT_NONVERBAL_RULE).
+  // This is illustrative data, not a live AI — the demo page has no backend.
+  const CONCERNING = new Set(["sedih", "tegang", "mengalihkan", "tangan_menyilang", "bahu_menegang", "condong_belakang"]);
+
+  const script = [
+    {
+      role: "student",
+      text: "Selamat pagi, Pak. Perkenalkan, saya Rani, mahasiswa keperawatan.",
+      cues: { ekspresi: "netral", suara: "netral", "kontak mata": "menatap", postur: "netral" },
+    },
+    { role: "patient", text: "(mengangguk pelan) Pagi, Nak. Ada perlu apa?" },
+    {
+      role: "student",
+      text: "Saya ingin ngobrol soal kondisi Bapak akhir-akhir ini.",
+      cues: { ekspresi: "sedih", suara: "tegang", "kontak mata": "mengalihkan", postur: "tangan_menyilang" },
+    },
+    { role: "patient", text: "(menghela napas) Ya... boleh saja, Nak." },
+    {
+      role: "student",
+      text: "Bapak dari tadi terlihat kurang nyaman, apa boleh saya tahu kenapa?",
+      cues: { ekspresi: "sedih", suara: "tegang", "kontak mata": "mengalihkan", postur: "tangan_menyilang" },
+      note: "Sinyal yang sama muncul 2 giliran berturut-turut → sistem menandai ini sebagai pola, bukan bacaan sesaat.",
+    },
+    { role: "patient", text: "[FASE:kerja] (mata berkaca-kaca) Sebenarnya... saya takut, Nak. Takut merepotkan anak-anak saya." },
+  ];
+
+  const log = document.getElementById("chatlog");
+  const playBtn = document.getElementById("play-demo");
+  let playing = false;
+
+  function pillsFor(cues) {
+    return Object.entries(cues)
+      .map(([k, v]) => {
+        const concern = CONCERNING.has(v);
+        return `<span class="cue-pill${concern ? " concern" : ""}">${k}: ${v}</span>`;
+      })
+      .join("");
+  }
+
+  function sleep(ms) {
+    return new Promise((r) => setTimeout(r, ms));
+  }
+
+  async function playDemo() {
+    if (playing) return;
+    playing = true;
+    playBtn.disabled = true;
+    playBtn.textContent = "⏸ Memutar…";
+    log.innerHTML = "";
+
+    for (const turn of script) {
+      await sleep(650);
+      const bubble = document.createElement("div");
+      bubble.className = `msg ${turn.role}`;
+      bubble.innerHTML = `
+        <span class="who">${turn.role === "student" ? "Mahasiswa" : "Pasien (AI)"}</span>
+        ${turn.text}
+        ${turn.cues ? `<div class="cues">${pillsFor(turn.cues)}</div>` : ""}
+      `;
+      log.appendChild(bubble);
+      log.scrollTop = log.scrollHeight;
+
+      if (turn.note) {
+        await sleep(350);
+        const note = document.createElement("div");
+        note.className = "system-note";
+        note.textContent = turn.note;
+        log.appendChild(note);
+        log.scrollTop = log.scrollHeight;
+      }
+    }
+
+    playBtn.disabled = false;
+    playBtn.textContent = "↻ Putar ulang";
+    playing = false;
+  }
+
+  playBtn.addEventListener("click", playDemo);
+</script>
+
+</body>
+</html>
