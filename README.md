@@ -1,19 +1,27 @@
-# THERA-COMM AI — Demo Statis
+# THERA-COMM AI — Demo Interaktif
 
-Halaman satu-file (`index.html`) untuk showcase saja — **bukan** aplikasi penuh. Tidak ada
-backend, tidak ada FastAPI/PostgreSQL/Whisper/Piper/Gemini yang berjalan di sini. Semua yang
-tampil adalah:
+Halaman satu-file (`index.html`), tanpa build step, untuk showcase saja — **bukan** aplikasi
+penuh. Tidak ada backend, tidak ada FastAPI/PostgreSQL yang berjalan di sini. Tapi ini bukan
+cuma slide statis: Anda bisa benar-benar bicara/mengetik ke pasiennya dan menyalakan kamera.
 
-- **Model 3D karakter asli** (`assets/pak-slamet-riyadi.glb`, ~11 MB — sama persis dengan yang
-  dipakai aplikasi sungguhan di `apps/thera-comm-ai/public/characters/`), dirender live di
-  browser lewat Three.js (dimuat dari CDN via `<script type="importmap">`, tidak perlu build
-  step).
-- **Cuplikan percakapan yang diskenariokan** (bukan rekaman sesi sungguhan, bukan AI yang
-  benar-benar berjalan) untuk menunjukkan bagaimana sinyal non-verbal (ekspresi wajah, nada
-  suara, kontak mata, postur) memengaruhi reaksi pasien — lihat blok `<script>` di
-  `index.html` yang mencerminkan logika di `backend/app/api/v1/ws_stream.py`
-  (`_update_nonverbal_streaks`) dan `backend/app/services/llm/prompt_builder.py`
-  (`_PERSISTENT_NONVERBAL_RULE`).
+Lihat tabel lengkap "apa yang nyata vs disederhanakan" di bagian `#kejujuran` halaman itu
+sendiri. Ringkasnya:
+
+| Bagian | Status |
+|---|---|
+| Model 3D (`assets/pak-slamet-riyadi.glb`, ~11 MB, sama persis dengan aplikasi utama) | **Nyata** — three.js, kepala & rahang bereaksi live |
+| Gestur/bahasa tubuh pasien (anggukan, menghela napas, meringis, tangan di dada, dst.) | **Nyata** — tabel 17 gestur & distribusi ke tulang Head/Neck/Chest/Hips di-porting langsung dari `components/gestures.ts` & `Avatar3DScene.tsx` |
+| Ekspresi wajah & kontak mata | **Nyata** — face-api.js, model & heuristik sama dengan `lib/facialExpression.ts` |
+| Postur & gestur tubuh | **Nyata** — MoveNet (TensorFlow.js), heuristik sama dengan `lib/posture.ts` |
+| Pola non-verbal berulang → pasien bertanya | **Nyata** — port langsung dari `backend/app/api/v1/ws_stream.py` (`_update_nonverbal_streaks`) & `backend/app/services/llm/prompt_builder.py` (`_PERSISTENT_NONVERBAL_RULE`) |
+| Ucapan ↔ teks | Disederhanakan — Web Speech API bawaan browser, bukan Whisper + Piper self-hosted |
+| Nada suara (emosi vokal) | Disederhanakan — didekati dari volume mikrofon, bukan model speech-emotion self-hosted |
+| Balasan pasien | Disederhanakan — skrip aturan kata kunci di browser, bukan Gemini + guardrail + prompt builder |
+| Skoring 8 dimensi & validasi Edukator | Tidak ada — butuh backend + database |
+
+Semua library dimuat dari CDN (three.js via `<script type="importmap">`, face-api.js dan
+TensorFlow.js/pose-detection via `<script>` UMD biasa) — tidak ada `node_modules`, tidak ada
+build step apa pun.
 
 ## Deploy ke Vercel
 
