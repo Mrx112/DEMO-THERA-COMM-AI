@@ -15,7 +15,7 @@
 // billing cap / usage alert on the Google Cloud project the key belongs to
 // (see https://aistudio.google.com or Google Cloud Console) — that is the
 // actual safeguard, not something addable in this file alone.
-const GEMINI_MODEL = "gemini-flash-lite-latest"; // same default as backend/app/core/config.py
+const GEMINI_MODEL = "gemini-flash-latest"; // same default as backend/app/core/config.py
 const MAX_HISTORY_TURNS = 12;
 const MAX_TEXT_LENGTH = 4000;
 
